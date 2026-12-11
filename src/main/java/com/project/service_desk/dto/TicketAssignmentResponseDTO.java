@@ -46,6 +46,10 @@ public class TicketAssignmentResponseDTO {
         this.status = status;
     }
 
+    public TicketAssignmentResponseDTO() {
+
+    }
+
     public long getAssignedTicketId() {
         return assignedTicketId;
     }

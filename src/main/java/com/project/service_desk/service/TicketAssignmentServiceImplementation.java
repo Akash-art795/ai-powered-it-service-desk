@@ -67,7 +67,7 @@ public class TicketAssignmentServiceImplementation implements TicketAssignmentSe
         Optional<TicketAssignment> previousAssignment = assignmentRepository.findByTicket_IdAndStatus(ticketId, AssignmentStatus.ACTIVE);
         if (previousAssignment.isPresent()) {
             TicketAssignment previous = previousAssignment.get();
-            if(previous.getTechnician().getEmployeeId()==technicianId){
+            if(previous.getTechnician().getEmployeeId().equals(technicianId)){
                 throw new IllegalStateException("Ticket is Already Assigned to this Technician");
             }
             previous.setStatus(AssignmentStatus.REASSIGNED);
@@ -87,7 +87,7 @@ public class TicketAssignmentServiceImplementation implements TicketAssignmentSe
 
         ticket.setTechnician(technician);
 
-        if (currentStatus == Status.OPEN) {
+        if (currentStatus == Status.OPEN || currentStatus == Status.IN_PROGRESS) {
             ticket.setStatus(Status.ASSIGNED);
         }
 
@@ -109,4 +109,5 @@ public class TicketAssignmentServiceImplementation implements TicketAssignmentSe
                 savedAssignment.getStatus()
         );
     }
+
 }

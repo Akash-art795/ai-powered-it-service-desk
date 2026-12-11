@@ -7,6 +7,7 @@ import com.project.service_desk.dto.RegisterResponseDTO;
 import com.project.service_desk.entity.User;
 import com.project.service_desk.enums.Roles;
 import com.project.service_desk.exceptionhandling.EmailAlreadyExistsException;
+import com.project.service_desk.exceptionhandling.InvalidCredentialsException;
 import com.project.service_desk.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,7 @@ public class AuthServiceImplementation implements AuthService{
     public LoginResponseDTO login(LoginRequestDTO loginRequest){
         Optional<User> existingUser = userRepository.findByEmail(loginRequest.getEmail());
         if(existingUser.isEmpty()){
-            throw new RuntimeException("Invalid Email or Password");
+            throw new InvalidCredentialsException("Invalid email or Password");
         }
         User user = existingUser.get();
         boolean passwordMatches = passwordEncoder.matches(
@@ -67,7 +68,7 @@ public class AuthServiceImplementation implements AuthService{
                 user.getPassword()
         );
         if(!passwordMatches){
-            throw new RuntimeException("Invalid email or Password");
+            throw new InvalidCredentialsException("Invalid email or Password");
         }
         return new LoginResponseDTO("Login Successful", jwtService.generateToken(user.getEmail()), user.getEmail(),user.getRoles());
     }

@@ -11,10 +11,11 @@ import java.util.Set;
 
 
 @Entity
+@Table(name = "user")
 public class User {
     @Id
     @Column(name = "ID",nullable = false)
-    private int employeeId;
+    private Integer employeeId;
 
     @Column(name = "Name",nullable = false)
     @NotBlank
@@ -42,7 +43,7 @@ public class User {
     public User() {
     }
 
-    public User(int employeeId, String name, String email, String password, Set<Roles> roles) {
+    public User(Integer employeeId, String name, String email, String password, Set<Roles> roles) {
         this.employeeId = employeeId;
         this.name = name;
         this.email = email;
@@ -51,11 +52,11 @@ public class User {
     }
 
 
-    public int getEmployeeId() {
+    public Integer getEmployeeId() {
         return employeeId;
     }
 
-    public void setEmployeeId(int employeeId) {
+    public void setEmployeeId(Integer employeeId) {
         this.employeeId = employeeId;
     }
 

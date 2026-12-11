@@ -1,9 +1,6 @@
 package com.project.service_desk.controller;
 
-import com.project.service_desk.dto.TicketRequestDTO;
-import com.project.service_desk.dto.TicketResponseDTO;
-import com.project.service_desk.dto.TicketStatusUpdateDTO;
-import com.project.service_desk.dto.TicketWithdrawalDTO;
+import com.project.service_desk.dto.*;
 import com.project.service_desk.service.TicketService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -73,4 +70,13 @@ public class TicketController {
         return ResponseEntity.ok(withdrawal);
     }
 
+     @PatchMapping("/tickets/{id}/startWork")
+    public ResponseEntity<TicketResponseDTO>technicianWork(@PathVariable long id){
+        return ResponseEntity.ok(service.technicianWork(id));
+    }
+
+    @PatchMapping("/tickets/{id}/resolve")
+    public ResponseEntity<TicketResponseDTO>technicianResolve(@PathVariable long id){
+        return ResponseEntity.ok(service.resolveTicket(id));
+    }
 }

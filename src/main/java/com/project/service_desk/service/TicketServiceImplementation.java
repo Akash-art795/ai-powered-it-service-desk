@@ -1,15 +1,15 @@
 package com.project.service_desk.service;
 
-import com.project.service_desk.dto.TicketRequestDTO;
-import com.project.service_desk.dto.TicketResponseDTO;
-import com.project.service_desk.dto.TicketStatusUpdateDTO;
-import com.project.service_desk.dto.TicketWithdrawalDTO;
+import com.project.service_desk.dto.*;
 import com.project.service_desk.entity.Ticket;
+import com.project.service_desk.entity.TicketAssignment;
 import com.project.service_desk.entity.User;
+import com.project.service_desk.enums.AssignmentStatus;
 import com.project.service_desk.enums.Roles;
 import com.project.service_desk.enums.Status;
 import com.project.service_desk.exceptionhandling.TicketNotFoundException;
 import com.project.service_desk.mapper.TicketMapper;
+import com.project.service_desk.repository.TicketAssignmentRepository;
 import com.project.service_desk.repository.TicketRepository;
 import com.project.service_desk.repository.UserRepository;
 import org.springframework.security.access.AccessDeniedException;
@@ -26,11 +26,13 @@ public class TicketServiceImplementation implements TicketService {
     private final TicketRepository repo;
     private final TicketMapper mapper;
     private final UserRepository user;
+    private final TicketAssignmentRepository ticketAssignmentRepository;
 
-    TicketServiceImplementation(TicketRepository repo, TicketMapper mapper, UserRepository user) {
+    TicketServiceImplementation(TicketRepository repo, TicketMapper mapper, UserRepository user, TicketAssignmentRepository ticketAssignmentRepository) {
         this.repo = repo;
         this.mapper = mapper;
         this.user = user;
+        this.ticketAssignmentRepository = ticketAssignmentRepository;
     }
 
     @Override
@@ -38,7 +40,6 @@ public class TicketServiceImplementation implements TicketService {
 
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         Optional<User> userDetails = user.findByEmail(email);
-
         if(userDetails.isEmpty()){
             throw new UsernameNotFoundException("User Not Found");
         }
@@ -46,15 +47,18 @@ public class TicketServiceImplementation implements TicketService {
         List<Ticket> result;
         if(roles.contains(Roles.ADMIN)){
             result = repo.findAll();
-        } else if (roles.contains(Roles.USER)){
-            result = repo.findByUserEmail(email);
-        } else if(roles.contains(Roles.TECHNICIAN)){
-            result = repo.findByTechnicianEmail(email);
-        } else if(roles.contains(Roles.TECHNICIAN) && roles.contains(Roles.USER)){
+        }
+        else if(roles.contains(Roles.TECHNICIAN) && roles.contains(Roles.USER)){
             Set<Ticket> combinedTickets = new LinkedHashSet<>();
             combinedTickets.addAll(repo.findByUserEmail(email));
             combinedTickets.addAll(repo.findByTechnicianEmail(email));
             result = new ArrayList<>(combinedTickets);
+        }
+        else if (roles.contains(Roles.USER)){
+            result = repo.findByUserEmail(email);
+        }
+        else if(roles.contains(Roles.TECHNICIAN)){
+            result = repo.findByTechnicianEmail(email);
         }
         else{
             throw new AccessDeniedException("Access Denied");
@@ -135,12 +139,14 @@ public class TicketServiceImplementation implements TicketService {
             throw new UsernameNotFoundException("User Not Found");
         }
         Set<Roles> roles = userDetails.get().getRoles();
-        if (roles.contains(Roles.USER)) {
-            if (!ticket.get().getUser().getEmail().equals(email)) {
+        if (!roles.contains(Roles.ADMIN)) {
+            if (roles.contains(Roles.USER) && !roles.contains(Roles.TECHNICIAN)) {
+                if (!ticket.get().getUser().getEmail().equals(email)) {
+                    throw new AccessDeniedException("Access Denied");
+                }
+            } else {
                 throw new AccessDeniedException("Access Denied");
             }
-        } else if (!roles.contains(Roles.ADMIN)) {
-            throw new AccessDeniedException("Access Denied");
         }
         Ticket userTicket = ticket.get();
         userTicket.setTitle(ticketRequest.getTitle());
@@ -181,9 +187,18 @@ public class TicketServiceImplementation implements TicketService {
 
     @Override
     public void deleteTicketById(long id) {
-        Optional <Ticket> ticket = repo.findById(id);
-        if(ticket.isEmpty()){
-            throw new TicketNotFoundException("Ticket Not Found : "+id);
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Optional<User> userDetails = user.findByEmail(email);
+        if (userDetails.isEmpty()) {
+            throw new UsernameNotFoundException("User Not Found");
+        }
+        Set<Roles> roles = userDetails.get().getRoles();
+        if (!roles.contains(Roles.ADMIN)) {
+            throw new AccessDeniedException("Only ADMIN can delete tickets");
+        }
+        Optional<Ticket> ticket = repo.findById(id);
+        if (ticket.isEmpty()) {
+            throw new TicketNotFoundException("Ticket Not Found: " + id);
         }
         repo.delete(ticket.get());
     }
@@ -266,5 +281,78 @@ public class TicketServiceImplementation implements TicketService {
         ticket.get().setWithdrawalApproval(false);
         ticket.get().setWithdrawalReviewedAt(new Date());
         return mapper.toResponseDTO(repo.save(ticket.get()));
+    }
+
+    @Override
+    public TicketResponseDTO technicianWork(long id) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Optional<User> technicianDetails = user.findByEmail(email);
+        if (technicianDetails.isEmpty()) {
+            throw new UsernameNotFoundException("Technician Not Found");
+        }
+        Optional<Ticket> ticketDetails = repo.findById(id);
+        if (ticketDetails.isEmpty()) {
+            throw new TicketNotFoundException("Ticket Not Found: " + id);
+        }
+        Ticket ticket = ticketDetails.get();
+        Set<Roles> roles = technicianDetails.get().getRoles();
+        if (!roles.contains(Roles.TECHNICIAN)) {
+            throw new AccessDeniedException("Only Technicians are Allowed to work on tickets");
+        }
+        if (ticket.getTechnician() == null) {
+            throw new IllegalStateException("No Technician is Assigned to this Ticket");
+        }
+        if (!ticket.getTechnician().getEmail().equals(email)) {
+            throw new AccessDeniedException("This Ticket is Assigned to Another Technician");
+        }
+        if (!ticket.getStatus().equals(Status.ASSIGNED)) {
+            throw new IllegalStateException("Only ASSIGNED Tickets can be Started");
+        }
+        ticket.setStatus(Status.IN_PROGRESS);
+        Ticket savedTicket = repo.save(ticket);
+        return mapper.toResponseDTO(savedTicket);
+    }
+
+    @Override
+    public TicketResponseDTO resolveTicket(long id){
+        Optional<Ticket> ticketId = repo.findById(id);
+        if(ticketId.isEmpty()){
+            throw new TicketNotFoundException("Ticket Not Found wit ID : "+id);
+        }
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Optional<User> technicianDetails = user.findByEmail(email);
+        if(technicianDetails.isEmpty()){
+            throw new UsernameNotFoundException("Technician Not Found");
+        }
+        Set<Roles>role = technicianDetails.get().getRoles();
+        if(!role.contains(Roles.TECHNICIAN)){
+            throw new AccessDeniedException("Acess Denied, Permitted only for Technician");
+        }
+        Ticket ticketDetails = ticketId.get();
+        if(ticketDetails.getTechnician() == null){
+            throw new IllegalStateException("No Technician is Assigned to this Ticket");
+        }
+        if(!ticketDetails.getTechnician().getEmail().equals(email)){
+            throw new AccessDeniedException("This Ticket is Assigned to Another Technician");
+        }
+        if(!ticketDetails.getStatus().equals(Status.IN_PROGRESS)){
+            throw new IllegalStateException("Only Ticket with In_Progress can be proceed");
+        }
+        Optional<TicketAssignment> assignmentDetails = ticketAssignmentRepository.findByTicket_IdAndStatus(ticketDetails.getId(), AssignmentStatus.ACTIVE);
+
+        if (assignmentDetails.isEmpty()) {
+            throw new IllegalStateException("No Active Assignment Found for this Ticket");
+        }
+
+        TicketAssignment assignedTicket = assignmentDetails.get();
+
+        assignedTicket.setStatus(AssignmentStatus.COMPLETED);
+        ticketDetails.setStatus(Status.RESOLVED);
+        assignedTicket.setEndedAt(new Date());
+
+        Ticket savedTicket = repo.save(ticketDetails);
+        ticketAssignmentRepository.save(assignedTicket);
+
+        return mapper.toResponseDTO(savedTicket);
     }
 }

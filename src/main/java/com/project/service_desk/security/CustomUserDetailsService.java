@@ -24,12 +24,9 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-
         User user = repo.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("User Email Not Found"));
-
         String userEmail = user.getEmail();
         String password = user.getPassword();
-
         Set<Roles> roles = user.getRoles();
 
         List<SimpleGrantedAuthority> authorities = roles.stream()

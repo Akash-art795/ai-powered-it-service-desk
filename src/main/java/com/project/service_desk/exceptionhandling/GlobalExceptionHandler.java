@@ -3,7 +3,9 @@ package com.project.service_desk.exceptionhandling;
 import com.project.service_desk.dto.ErrorResponseDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -85,6 +87,41 @@ public class GlobalExceptionHandler {
         responseDTO.setPath(request.getRequestURI());
         responseDTO.setFieldErrors(null);
         return responseDTO;
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponseDTO handleIllegalArgument(IllegalArgumentException ex,HttpServletRequest request){
+        ErrorResponseDTO responseDTO = new ErrorResponseDTO();
+        responseDTO.setTimestamp(LocalDateTime.now());
+        responseDTO.setStatus(400);
+        responseDTO.setError("Bad Request");
+        responseDTO.setMessage(ex.getMessage());
+        responseDTO.setPath(request.getRequestURI());
+        responseDTO.setFieldErrors(null);
+        return responseDTO;
+    }
+    @ExceptionHandler(UsernameNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponseDTO handleUsernameNotFound(UsernameNotFoundException ex, HttpServletRequest request) {
+        ErrorResponseDTO responseDTO = new ErrorResponseDTO();
+        responseDTO.setTimestamp(LocalDateTime.now());
+        responseDTO.setStatus(404);
+        responseDTO.setError("Not Found");
+        responseDTO.setMessage(ex.getMessage());
+        responseDTO.setPath(request.getRequestURI());
+        responseDTO.setFieldErrors(null);
+        return responseDTO;
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<String> handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<String> handleInvalidCredentials(InvalidCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+
     }
 
 }

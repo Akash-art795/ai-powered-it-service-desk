@@ -1,7 +1,6 @@
 package com.project.service_desk.controller;
 
 import com.project.service_desk.dto.TicketAssignmentResponseDTO;
-import com.project.service_desk.entity.TicketAssignment;
 import com.project.service_desk.service.TicketAssignmentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;

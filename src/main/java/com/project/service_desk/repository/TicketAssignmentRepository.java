@@ -4,12 +4,14 @@ import com.project.service_desk.entity.TicketAssignment;
 import com.project.service_desk.enums.AssignmentStatus;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
+@Repository
 public interface TicketAssignmentRepository extends JpaRepository<TicketAssignment,Long> {
     Optional<TicketAssignment> findByTicket_IdAndStatus(long ticketId, AssignmentStatus status);
-    List<TicketAssignment> findByTicket_Id(long ticketId); //managing ticket history
-    boolean existsByTicket_IdAndStatus(long ticketId , AssignmentStatus status);  //We need to check whether a ticket already has an ACTIVE assignment before creating another one.
+    List<TicketAssignment> findByTechnician_EmailOrderByAssignedAtDesc(String email);
+    long countByTechnician_EmailAndStatus(String email,AssignmentStatus status);
 }

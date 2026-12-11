@@ -1,10 +1,6 @@
 package com.project.service_desk.service;
 
-import com.project.service_desk.dto.TicketRequestDTO;
-import com.project.service_desk.dto.TicketResponseDTO;
-import com.project.service_desk.dto.TicketStatusUpdateDTO;
-import com.project.service_desk.dto.TicketWithdrawalDTO;
-
+import com.project.service_desk.dto.*;
 import java.util.List;
 
 public interface TicketService {
@@ -17,4 +13,6 @@ public interface TicketService {
     TicketResponseDTO withdrawTicket(long id,TicketWithdrawalDTO withdrawalDTO);
     TicketResponseDTO approveWithdrawal(long id);
     TicketResponseDTO rejectWithdrawal(long id);
+    TicketResponseDTO technicianWork(long id);
+    TicketResponseDTO resolveTicket(long id);
 }
